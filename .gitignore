@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+db.sqlite3
+.mypy_cache/
+
+# macOS
+.DS_Store
