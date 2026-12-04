@@ -1,225 +1,160 @@
-# Тестовое задание backend разработчик UTF.tech
+# Foods API
 
-Стек Django\DRF
+Решение тестового задания на позицию Python Backend Developer в UTF.tech.
 
-Даны модели "Категория Блюд" и "Блюдо" для ресторана.
+REST API возвращает список категорий с опубликованными блюдами. Категории без опубликованных блюд исключаются из ответа.
 
-Даны сериализаторы.
+[Исходное тестовое задание](https://github.com/fringer2423/backend-test-case).
 
-В выборку попадают только Блюда у которых `is_publish=True`.
+## Стек
 
-Если в категории нет блюд (или все блюда данной категории имеют `is_publish=False`) - не включаем ее в выборку.
+- Python 3.12
+- Django 5.2, Django REST Framework
+- PostgreSQL 17, psycopg 3
+- django-model-utils, django-environ
+- uv, Docker, Docker Compose
+- Ruff
 
-Запрос в БД сделать любым удобным способом:
+## Запуск проекта
 
-Django ORM (предпочтительно), Raw SQL, Sqlalchemy…
+Для запуска необходимы Git, Docker и Docker Compose. Устанавливать Python, uv и PostgreSQL локально не требуется.
 
-Написать View который вернет для API `127.0.0.1/api/v1/foods/`
+1. Клонировать этот репозиторий. Адрес для клонирования доступен в меню **Code** на GitHub. После клонирования перейти в каталог репозитория.
 
-JSON следующего формата:
+2. Создать файл `.env` на основе `.env.example`:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Задать в `.env` локальный `SECRET_KEY`. Для отображения стилей Django Admin и DRF Browsable API при локальном запуске установить `DEBUG=True`.
+
+3. Собрать образы и запустить контейнеры:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+   Backend запускается после прохождения healthcheck PostgreSQL. Миграции применяются автоматически при запуске backend-контейнера. Данные PostgreSQL сохраняются в именованном томе.
+
+Проверить состояние сервисов и доступность API:
+
+```bash
+docker compose ps
+curl -i http://localhost:8000/api/v1/foods/
+```
+
+Остановить контейнеры с сохранением данных:
+
+```bash
+docker compose down
+```
+
+## API
+
+**GET `/api/v1/foods/`** возвращает `200 OK` и JSON-массив категорий с опубликованными блюдами. Эндпоинт публичный и работает без пагинации.
+
+Пример ответа (условные данные):
 
 ```json
 [
+  {
+    "id": 1,
+    "name_ru": "Напитки",
+    "name_en": "Drinks",
+    "name_ch": "饮料",
+    "order_id": 10,
+    "foods": [
       {
-         "id":1,
-         "name_ru":"Напитки",
-         "name_en":null,
-         "name_ch":null,
-         "order_id":10,
-         "foods":[
-            {
-               "internal_code":100,
-               "code":1,
-               "name_ru":"Чай",
-               "description_ru":"Чай 100 гр",
-               "description_en":null,
-               "description_ch":null,
-               "is_vegan":false,
-               "is_special":false,
-               "cost":"123.00",
-               "additional":[
-                  200
-               ]
-            },
-            {
-               "internal_code":200,
-               "code":2,
-               "name_ru":"Кола",
-               "description_ru":"Кола",
-               "description_en":null,
-               "description_ch":null,
-               "is_vegan":false,
-               "is_special":false,
-               "cost":"123.00",
-               "additional":[
-                  
-               ]
-            },
-            {
-               "internal_code":300,
-               "code":3,
-               "name_ru":"Спрайт",
-               "description_ru":"Спрайт",
-               "description_en":null,
-               "description_ch":null,
-               "is_vegan":false,
-               "is_special":false,
-               "cost":"123.00",
-               "additional":[
-                  
-               ]
-            },
-            {
-               "internal_code":400,
-               "code":4,
-               "name_ru":"Байкал",
-               "description_ru":"Байкал",
-               "description_en":null,
-               "description_ch":null,
-               "is_vegan":false,
-               "is_special":false,
-               "cost":"123.00",
-               "additional":[
-                  
-               ]
-            }
-         ]
-      },
-      {
-         "id":2,
-         "name_ru":"Выпечка",
-         "name_en":null,
-         "name_ch":null,
-         "order_id":20,
-         "foods":[...]
-      },
-      {...},
-      {...}
-   ]
+        "internal_code": 100,
+        "code": 1,
+        "name_ru": "Чай",
+        "description_ru": "Чай 100 гр",
+        "description_en": "Tea 100 g",
+        "description_ch": "茶 100 克",
+        "is_vegan": true,
+        "is_special": false,
+        "cost": "123.00",
+        "additional": [200]
+      }
+    ]
+  }
+]
 ```
 
-```python
-# models.py
+При отсутствии опубликованных блюд возвращается `[]`. После первого запуска база не содержит категорий и блюд, поэтому пустой массив является ожидаемым ответом.
 
-from django.db import models
-from model_utils.models import TimeStampedModel
-from rest_framework import serializers
+## Административная панель
 
+Для ручной проверки API можно создать категории и блюда через Django Admin. Модели зарегистрированы в административной панели; для блюд доступны поиск, фильтры и управление дополнительными блюдами.
 
-class FoodCategory(TimeStampedModel):
-    name_ru = models.CharField(
-        verbose_name='Название на русском', max_length=255, unique=True
-    )
-    name_en = models.CharField(
-        verbose_name='Название на английском',
-        max_length=255,
-        unique=True,
-        blank=True,
-        null=True,
-    )
-    name_ch = models.CharField(
-        verbose_name='Название на китайском',
-        max_length=255,
-        unique=True,
-        blank=True,
-        null=True,
-    )
-    order_id = models.SmallIntegerField(default=10, blank=True, null=True)
+Создать суперпользователя:
 
-    def __str__(self):
-        return self.name_ru
-
-    class Meta:
-        verbose_name = 'Раздел меню'
-        verbose_name_plural = 'Разделы меню'
-        ordering = ('name_ru', 'order_id')
-
-
-class Food(TimeStampedModel):
-    category = models.ForeignKey(
-        FoodCategory,
-        verbose_name='Раздел меню',
-        related_name='food',
-        on_delete=models.CASCADE,
-    )
-
-    is_vegan = models.BooleanField(
-        verbose_name='Вегетарианское меню', default=False
-    )
-    is_special = models.BooleanField(
-        verbose_name='Специальное предложение', default=False
-    )
-
-    code = models.IntegerField(verbose_name='Код поставщика')
-    internal_code = models.IntegerField(
-        verbose_name='Код в приложении', unique=True, null=True, blank=True
-    )
-
-    name_ru = models.CharField(
-        verbose_name='Название на русском', max_length=255
-    )
-    description_ru = models.CharField(
-        verbose_name='Описание на русском',
-        max_length=255,
-        blank=True,
-        null=True,
-    )
-    description_en = models.CharField(
-        verbose_name='Описание на английском',
-        max_length=255,
-        blank=True,
-        null=True,
-    )
-    description_ch = models.CharField(
-        verbose_name='Описание на китайском',
-        max_length=255,
-        blank=True,
-        null=True,
-    )
-
-    cost = models.DecimalField(
-        verbose_name='Цена', max_digits=10, decimal_places=2
-    )
-
-    is_publish = models.BooleanField(verbose_name='Опубликовано', default=True)
-
-    additional = models.ManyToManyField(
-        'self',
-        verbose_name='Дополнительные товары',
-        symmetrical=False,
-        related_name='additional_from',
-        blank=True,
-    )
-
-    def __str__(self):
-        return self.name_ru
-
-
-class FoodSerializer(serializers.ModelSerializer):
-    additional = serializers.SlugRelatedField(
-        many=True, read_only=True, slug_field='internal_code'
-    )
-
-    class Meta:
-        model = Food
-        fields = (
-            'internal_code',
-            'code',
-            'name_ru',
-            'description_ru',
-            'description_en',
-            'description_ch',
-            'is_vegan',
-            'is_special',
-            'cost',
-            'additional',
-        )
-
-
-class FoodListSerializer(serializers.ModelSerializer):
-    foods = FoodSerializer(source='food', many=True, read_only=True)
-
-    class Meta:
-        model = FoodCategory
-        fields = ('id', 'name_ru', 'name_en', 'name_ch', 'order_id', 'foods')
+```bash
+docker compose exec backend python manage.py createsuperuser
 ```
+
+Адрес: <http://localhost:8000/admin/>.
+
+## Тестирование
+
+Тесты расположены в `foods/tests/test_foods_api.py` и написаны с использованием `APITestCase` без дополнительных тестовых зависимостей.
+
+Запуск на PostgreSQL в работающем Docker Compose:
+
+```bash
+docker compose exec -T backend python manage.py test --verbosity=2
+```
+
+Django создаёт отдельную тестовую базу и удаляет её после завершения тестирования. Данные основной базы не используются в тестах.
+
+Тесты проверяют публичный доступ, формат JSON, фильтрацию блюд и категорий, пустой ответ, отсутствие дубликатов, сериализацию стоимости и дополнительных блюд, порядок категорий, отклонение методов записи и количество SQL-запросов.
+
+Все 16 тестов прошли на PostgreSQL.
+
+Дополнительные проверки:
+
+```bash
+docker compose exec -T backend python manage.py check
+docker compose exec -T backend python manage.py makemigrations --check --dry-run
+```
+
+Для локальной проверки стиля кода (необходим uv):
+
+```bash
+uv sync --locked
+uv run ruff check .
+uv run ruff format --check .
+```
+
+## Технические решения
+
+### Выборка и сериализация
+
+- Для публичного эндпоинта списка используется `ListAPIView` из DRF.
+- `Exists` и `OuterRef` позволяют отбирать категории по наличию опубликованных блюд без JOIN с последующим устранением дубликатов.
+- `Prefetch` загружает только опубликованные блюда в обратную связь `food`, которую использует сериализатор. Дополнительный `prefetch_related('additional')` предотвращает N+1 при чтении связанных блюд.
+- Для непустой выдачи ORM выполняет три SQL-запроса: за категориями, опубликованными блюдами и их дополнительными блюдами. Тест подтвердил это на двух выборках, включая выборку из 7 категорий и 25 опубликованных блюд.
+- Фильтр публикации применяется к списку `foods`. Для `additional` сохранено поведение сериализатора из ТЗ: поле возвращает `internal_code` всех связанных блюд, включая неопубликованные.
+- Пагинация отключена на уровне представления для сохранения контракта ответа в виде массива. Порядок категорий сохранён согласно модели из ТЗ.
+
+### Структура проекта
+
+- `config/` — настройки и корневая маршрутизация Django.
+- `foods/` — модели, константы, миграции и административная панель.
+- `foods/api/v1/` — сериализаторы, представление и маршрутизация API.
+- `foods/tests/` — автоматизированные тесты.
+
+Структура `foods/api/v1/` выбрана для этого задания, а в существующем проекте я бы ориентировался на соглашения команды.
+
+### Инфраструктура
+
+PostgreSQL и Docker Compose выбраны для воспроизводимого локального запуска и проверки приложения без ручной установки СУБД. Зависимости зафиксированы в `uv.lock`, версия uv в Dockerfile закреплена. Настройки приложения и параметры подключения к PostgreSQL задаются через переменные окружения. Для локального запуска в репозитории есть шаблон `.env.example`.
+
+В Compose используется встроенный сервер Django для локального запуска и проверки.
+
+## Стиль кода и организация разработки
+
+Ruff проверяет код, сортирует импорты и форматирует Python-файлы. Целевая ширина строки составляет 80 символов. Одинарные кавычки сохраняют стиль примеров Python-кода из ТЗ.
+
+Для небольшого задания использовал одну рабочую ветку `feature/foods-api`. Каркас, модели, API, инфраструктуру, тесты и документацию оформил отдельными коммитами.
