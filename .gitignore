@@ -6,3 +6,6 @@ __pycache__/
 .pytest_cache/
 db.sqlite3
 .mypy_cache/
+
+# macOS
+.DS_Store
